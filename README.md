@@ -1,36 +1,74 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CloseReader
 
-## Getting Started
+CloseReader is a Next.js + Supabase web app for reading difficult literature PDFs with inline AI help.
 
-First, run the development server:
+## MVP Included
+
+- Google-only auth via Supabase Auth
+- Class CRUD
+- PDF upload into class (Supabase Storage)
+- 3-pane workspace (classes/docs, PDF viewer, chat)
+- Text highlight popover with `Explain` and `Ask`
+- Composer-level pending context attachments (no separate chips panel)
+- Streaming assistant responses via Vercel AI SDK
+- Persistence for chats, messages, and per-message context attachments
+
+## Stack
+
+- Next.js App Router + TypeScript + Tailwind CSS
+- Supabase: Auth, Postgres, Storage, RLS
+- `react-pdf` (PDF.js) for rendering/selectable text
+- Vercel AI SDK (`ai`) + OpenAI provider (`@ai-sdk/openai`)
+
+## Local Setup
+
+1. Install dependencies:
+
+```bash
+npm install
+```
+
+2. Create `.env.local` from `.env.example` and fill values:
+
+```bash
+cp .env.example .env.local
+```
+
+Required env vars:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_SUPABASE_PDF_BUCKET` (default: `pdfs`)
+- `OPENAI_API_KEY`
+- `AI_MODEL` (default: `gpt-4o-mini`)
+
+3. In Supabase SQL editor, run [`supabase/schema.sql`](./supabase/schema.sql).
+
+4. In Supabase Auth settings:
+- Enable Google provider.
+- Add redirect URL: `http://localhost:3000/auth/callback`
+
+5. Start dev server:
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Routes
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `/login` Google sign-in
+- `/workspace` main app
+- `POST /api/documents/upload` upload PDF + create `documents` row
+- `POST /api/chat` stream AI response + persist `messages` and `message_context`
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Data Model
 
-## Learn More
+Defined in [`supabase/schema.sql`](./supabase/schema.sql):
 
-To learn more about Next.js, take a look at the following resources:
+- `classes`
+- `documents`
+- `chats`
+- `messages`
+- `message_context`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+All protected with owner-based RLS (`auth.uid()`).
